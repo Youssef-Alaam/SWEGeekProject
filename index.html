@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forge — From Vibe Coder to SWE</title>
+<style>
+/* ============================================================
+   FORGE — Editorial-Terminal aesthetic
+   Single file, zero dependencies, all state in localStorage
+============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --ink: #0d0d0d;
+  --paper: #f4efe6;
+  --paper-2: #e8e1d2;
+  --rule: #1a1a1a;
+  --muted: #5a5a5a;
+  --accent: #b8410f;
+  --accent-soft: #d97343;
+  --green: #2f6b3a;
+  --serif: 'Fraunces', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --sans: 'Inter', -apple-system, system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  --ink: #f0ebe1;
+  --paper: #0e0d0c;
+  --paper-2: #1a1816;
+  --rule: #2a2724;
+  --muted: #8a847a;
+  --accent: #e0773d;
+  --accent-soft: #d97343;
+  --green: #6fa872;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,0.025) 1px, transparent 0);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 100vh;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+aside.sidebar {
+  border-right: 1px solid var(--rule);
+  padding: 32px 24px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--paper);
+}
+
+main.content {
+  padding: 48px 64px 120px;
+  max-width: 920px;
+}
+
+.brand {
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.brand .accent { color: var(--accent); }
+
+.tagline {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 40px;
+}
+
+.nav-group { margin-bottom: 28px; }
+.nav-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.nav-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 2px -10px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 120ms ease, color 120ms ease;
+  font-size: 14px;
+  color: var(--ink);
+  user-select: none;
+}
+.nav-item:hover { background: var(--paper-2); }
+.nav-item.active { background: var(--ink); color: var(--paper); }
+.nav-item.active .num { color: var(--accent-soft); }
+
+.nav-item .num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  width: 24px;
+  flex-shrink: 0;
+}
+.nav-item .name { flex: 1; }
+.nav-item .check { font-size: 10px; font-family: var(--mono); color: var(--green); }
+
+.sidebar-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.streak-display {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.streak-display strong { color: var(--accent); font-weight: 700; }
+
+.theme-toggle {
+  margin-top: 16px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  width: 100%;
+  border-radius: 2px;
+  transition: all 150ms ease;
+}
+.theme-toggle:hover { background: var(--ink); color: var(--paper); }
+
+.section { display: none; animation: fadein 350ms ease; }
+.section.active { display: block; }
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+h1.section-title {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 64px;
+  line-height: 1.0;
+  letter-spacing: -0.03em;
+  margin-bottom: 12px;
+}
+h1.section-title em { font-style: italic; font-weight: 400; color: var(--accent); }
+
+.section-lede {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.5;
+  font-weight: 300;
+  color: var(--muted);
+  max-width: 720px;
+  margin-bottom: 56px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+
+h2 { font-family: var(--serif); font-weight: 600; font-size: 36px; letter-spacing: -0.02em; line-height: 1.2; margin: 56px 0 16px; }
+h3 { font-family: var(--serif); font-weight: 600; font-size: 24px; margin: 36px 0 12px; }
+h4 { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--accent); margin: 28px 0 10px; font-weight: 600; }
+
+p { margin-bottom: 16px; max-width: 720px; }
+p.lead { font-size: 18px; line-height: 1.65; }
+
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
+a:hover { color: var(--ink); background: var(--accent); padding: 0 2px; border-bottom-color: transparent; }
+[data-theme="dark"] a:hover { color: var(--paper); }
+
+code { font-family: var(--mono); font-size: 0.88em; background: var(--paper-2); padding: 2px 6px; border-radius: 2px; }
+
+ul, ol { margin: 0 0 16px 24px; max-width: 720px; }
+li { margin-bottom: 8px; }
+
+blockquote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  line-height: 1.5;
+  border-left: 3px solid var(--accent);
+  padding: 4px 0 4px 24px;
+  margin: 24px 0;
+  color: var(--muted);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin-bottom: 56px;
+}
+.kpi { background: var(--paper); padding: 24px; }
+.kpi-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted); margin-bottom: 8px; }
+.kpi-value { font-family: var(--serif); font-size: 48px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.kpi-unit { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 4px; }
+
+.progress-bar { height: 4px; background: var(--paper-2); margin: 12px 0; position: relative; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--accent); transition: width 400ms ease; }
+
+.phase-card { border: 1px solid var(--rule); padding: 32px; margin-bottom: 24px; background: var(--paper); position: relative; }
+.phase-card.complete { border-left: 4px solid var(--green); }
+.phase-num {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 84px;
+  line-height: 1;
+  color: var(--paper-2);
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+.phase-tag { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 8px; }
+.phase-title { font-family: var(--serif); font-weight: 600; font-size: 32px; letter-spacing: -0.02em; margin-bottom: 8px; max-width: 600px; }
+.phase-summary { font-size: 15px; color: var(--muted); max-width: 620px; margin-bottom: 20px; }
+.phase-meta {
+  display: flex;
+  gap: 24px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.phase-meta span strong { color: var(--ink); font-weight: 700; }
+
+.phase-detail { display: none; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.phase-detail.open { display: block; }
+
+.expand-btn {
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 10px 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  margin-top: 16px;
+  transition: all 150ms ease;
+}
+.expand-btn:hover { background: var(--ink); color: var(--paper); }
+
+.filter-bar { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 24px; }
+.filter-btn, .search-input {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 150ms ease;
+}
+.filter-btn:hover { background: var(--paper-2); }
+.filter-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.search-input { flex: 1; min-width: 200px; text-transform: none; letter-spacing: normal; font-size: 13px; font-family: var(--sans); cursor: text; }
+.search-input:focus { outline: none; border-color: var(--accent); }
+
+.resource-cat { margin-bottom: 48px; }
+.cat-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.cat-name { font-family: var(--serif); font-size: 24px; font-weight: 600; }
+.cat-progress { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+
+.resource { display: grid; grid-template-columns: 32px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+.resource:last-child { border-bottom: none; }
+
+.resource input[type="checkbox"] {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  margin-top: 2px;
+  background: var(--paper);
+}
+.resource input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.resource input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.resource-body { min-width: 0; }
+.resource-name { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.resource-name a { color: var(--ink); border-bottom: 1px dotted var(--muted); }
+.resource-name a:hover { color: var(--accent); background: transparent; padding: 0; border-bottom-color: var(--accent); }
+.resource.complete .resource-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
+
+.resource-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; max-width: 600px; }
+.resource-tags { display: flex; gap: 8px; flex-wrap: wrap; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.resource-tags span { padding: 2px 6px; background: var(--paper-2); border-radius: 2px; }
+.resource-tags .tag-difficulty-1 { color: var(--green); }
+.resource-tags .tag-difficulty-2 { color: var(--accent); }
+.resource-tags .tag-difficulty-3 { color: #b03030; }
+[data-theme="dark"] .resource-tags .tag-difficulty-3 { color: #e08080; }
+
+.resource-actions { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); cursor: pointer; }
+.resource-actions:hover { color: var(--accent); }
+
+.resource-notes { display: none; grid-column: 2 / -1; margin-top: 12px; }
+.resource-notes.open { display: block; }
+.resource-notes textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  resize: vertical;
+  border-radius: 2px;
+}
+.resource-notes textarea:focus { outline: none; border-color: var(--accent); }
+
+.week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 32px; }
+.week-card {
+  border: 1px solid var(--rule);
+  padding: 20px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: all 150ms ease;
+  position: relative;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+}
+.week-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.week-card.in_progress { border-color: var(--accent); border-width: 2px; }
+.week-card.done { background: var(--paper-2); }
+.week-card.done::after {
+  content: '✓';
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 700;
+}
+.week-num { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 8px; }
+.week-focus { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 8px; flex: 1; }
+.week-platform { font-family: var(--mono); font-size: 11px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 8px; }
+
+.book { display: grid; grid-template-columns: 1fr auto; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+.book-title { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.book-author { font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+.book-why { font-size: 14px; color: var(--ink); max-width: 620px; margin-bottom: 8px; }
+.book-when { font-family: var(--mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
+.book-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.ref-card { border: 1px solid var(--rule); padding: 28px; margin-bottom: 24px; background: var(--paper); }
+.ref-card h3 { margin-top: 0; }
+.ref-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; margin-top: 12px; }
+.ref-table th, .ref-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+.ref-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+.ref-table tr:hover td { background: var(--paper-2); }
+.ref-table .code-cell { color: var(--accent); font-weight: 700; }
+
+.utility-bar { display: flex; gap: 12px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.utility-btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 150ms ease;
+}
+.utility-btn:hover { background: var(--ink); color: var(--paper); }
+.utility-btn.danger:hover { background: var(--accent); border-color: var(--accent); }
+
+.next-list { list-style: none; margin: 0; padding: 0; }
+.next-item { padding: 16px 0; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; }
+.next-item:last-child { border-bottom: none; }
+.next-item .next-name { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+.next-item .next-cat { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.principle { margin-bottom: 56px; padding-bottom: 56px; border-bottom: 1px solid var(--rule); }
+.principle:last-child { border-bottom: none; }
+.principle-num { font-family: var(--serif); font-size: 96px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; color: var(--accent); margin-bottom: 16px; }
+.principle-statement { font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 24px; max-width: 720px; }
+.principle-body p { font-size: 16px; line-height: 1.7; }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  aside.sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--rule); }
+  main.content { padding: 32px 24px 80px; }
+  h1.section-title { font-size: 44px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .phase-num { font-size: 56px; }
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-radius: 2px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 200ms ease;
+  pointer-events: none;
+  z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">FOR<span class="accent">G</span>E</div>
+    <div class="tagline">Vibe coder → Engineer</div>
+
+    <div class="nav-group">
+      <div class="nav-label">Navigate</div>
+      <div class="nav-item active" data-section="dashboard"><span class="num">00</span><span class="name">Dashboard</span></div>
+      <div class="nav-item" data-section="mindset"><span class="num">01</span><span class="name">The Mindset</span></div>
+      <div class="nav-item" data-section="phases"><span class="num">02</span><span class="name">The 8 Phases</span></div>
+      <div class="nav-item" data-section="practice"><span class="num">03</span><span class="name">Practice Stack</span></div>
+      <div class="nav-item" data-section="plan"><span class="num">04</span><span class="name">13-Week Plan</span></div>
+      <div class="nav-item" data-section="books"><span class="num">05</span><span class="name">Reading Stack</span></div>
+      <div class="nav-item" data-section="reference"><span class="num">06</span><span class="name">Reference</span></div>
+      <div class="nav-item" data-section="settings"><span class="num">07</span><span class="name">Settings</span></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="streak-display"><span>Current streak</span><strong id="streak-current">0d</strong></div>
+      <div class="streak-display"><span>Best streak</span><strong id="streak-best">0d</strong></div>
+      <div class="streak-display"><span>Resources done</span><strong id="resources-done">0</strong></div>
+      <button class="theme-toggle" id="theme-toggle">Toggle Theme</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <section id="dashboard" class="section active"></section>
+    <section id="mindset" class="section"></section>
+    <section id="phases" class="section"></section>
+    <section id="practice" class="section"></section>
+    <section id="plan" class="section"></section>
+    <section id="books" class="section"></section>
+    <section id="reference" class="section"></section>
+    <section id="settings" class="section"></section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* FORGE — Application logic. All state in localStorage under key `forge_state`. */
+
+const PRINCIPLES = [
+  {
+    n: "01",
+    statement: "Code is a liability, not an asset.",
+    body: `Every line of code you write must be read, debugged, secured, refactored, deployed, monitored, and eventually deleted. The cost of a line of code is paid not at write-time but across its entire lifecycle — and that lifecycle is usually measured in years.
+
+The natural instinct of an inexperienced engineer is to measure productivity in lines added. The instinct of a senior engineer is the opposite: they take pride in lines deleted, in features cut, in dependencies removed, in abstractions collapsed back into something direct and obvious. The architect Christopher Alexander wrote about this in <em>Notes on the Synthesis of Form</em> — fitness in design comes from the absence of misfit, not the presence of features. Software is no different.
+
+The practical implication: before you write code, ask whether you can solve the problem by deleting code instead. Before you add a dependency, ask whether the standard library suffices. Before you create an abstraction, ask whether two concrete implementations are actually clearer. The code you don't write is the code that doesn't break in production at 3am.`
+  },
+  {
+    n: "02",
+    statement: "You don't understand a system until you can explain why it fails.",
+    body: `Knowing the happy path is junior-level competence. Senior-level competence is knowing the failure modes — what happens when the network partitions mid-write, when the disk fills, when two requests race for the same resource, when the third-party API returns 503, when a deploy half-completes, when memory pressure triggers an OOM kill, when the clock skews, when DNS goes stale.
+
+This is the lens through which Werner Vogels famously said "everything fails, all the time." A distributed system is not defined by what it does in the normal case — it's defined by what it does when one component is unreachable, slow, or returning corrupt data. The same principle applies fractally to a single-process program: a function isn't understood until you've considered its behavior on null input, on the empty case, on the maximum-size case, on the malformed case.
+
+In practice, this means cultivating the habit of asking "what could go wrong here?" before you ask "does it work?" — and then writing tests, monitoring, and runbooks specifically for the wrong cases. The bugs that take down production are almost never in code paths you tested; they're in the paths you didn't think to test because you didn't think they could happen.`
+  },
+  {
+    n: "03",
+    statement: "AI is a force multiplier — only if there's force to multiply.",
+    body: `Multiplication is asymmetric. If you bring 10x competence and AI multiplies your output by 5x, you ship at 50x. If you bring 0.1x competence and AI multiplies that, you ship 0.5x of confused, brittle, insecure code, faster than you can review it. The ceiling on AI-augmented engineering is set by your ability to <em>direct</em>, <em>review</em>, and <em>verify</em> what the AI produces.
+
+The skills that matter in the AI era are therefore not the ones being automated — typing syntax, remembering API surface area, writing boilerplate. The skills that matter are the ones AI is worst at and that humans must own: choosing the right data model, defining service boundaries, threat modeling, deciding what <em>not</em> to build, recognizing when a generated solution is plausible but wrong, and knowing the difference between code that works and code that works in the failure cases.
+
+The corollary is uncomfortable but important: if you can't review the code, you cannot ship the code. Not in the sense that the build will fail, but in the sense that you have implicitly delegated all judgment to a system that has no judgment. The right relationship to AI tooling is the one a senior engineer has with a junior contractor — useful, productive, and never trusted unsupervised.`
+  },
+  {
+    n: "04",
+    statement: "Read ten times more code than you write.",
+    body: `Programming is the only craft where practitioners write far more than they read. Writers read constantly. Musicians listen constantly. Architects study buildings. But programmers — particularly self-taught programmers — often write thousands of lines of their own code before reading a thousand lines of someone else's.
+
+This is backwards. Pattern recognition is the substrate of senior-level intuition, and pattern recognition is built by exposure to many high-quality examples, not by repetition of one's own. Reading the source of well-designed open-source libraries — the standard library of your language, popular frameworks, the Linux kernel, SQLite, Redis — teaches you what good looks like in a way no textbook can.
+
+The exercise to commit to: every week, pick one function in a respected codebase you use. Read it. Understand why it's structured the way it is. Note the variable names, the error handling, the comments. Compare it to how you would have written it. The gap between those two is the curriculum. After a year of this, your own code will be unrecognizable from the inside out — not because anyone taught you, but because you absorbed the shape of good code through repeated exposure.`
+  },
+  {
+    n: "05",
+    statement: "Boring is good.",
+    body: `Dan McKinley's essay "Choose Boring Technology" is required reading. The thesis: every team has a finite budget for novelty. Spend it where the novelty actually matters to your business — and use boring, well-understood, battle-tested tools for everything else. Postgres instead of the new graph database. JSON over HTTP instead of the trendy RPC framework. Server-rendered HTML instead of the four-letter framework that didn't exist last year.
+
+The seduction of new tools is real. They feel exciting. They make for good Twitter posts. They suggest you're current, sharp, ahead of the curve. But novelty has hidden costs that compound: the smaller community means fewer Stack Overflow answers when you hit an edge case, fewer libraries that integrate cleanly, fewer engineers who can be hired knowing the tech, fewer post-mortems written by people who hit your bug six months ago. Boring tools have all of those advantages by definition.
+
+This is not an argument for stagnation. It is an argument for <em>where</em> to be innovative. Be innovative in your product, your data model, your understanding of users — the places where novelty creates value. Be deeply boring in your infrastructure. Production at 3am is not the time to discover that your trendy new database has a known bug under high write contention.`
+  }
+];
+
+const PHASES = [
+  {
+    id: "p1",
+    tag: "Phase 01 · Foundations",
+    title: "Foundations You Probably Skipped",
+    summary: "Computer science fundamentals, computer architecture, the Linux command line, and Git — used as a real tool, not a save button.",
+    weeks: "6–10 weeks",
+    difficulty: "Beginner → Intermediate",
+    detail: `<h4>Why this phase exists</h4>
+<p>The vibe coder typically jumped from a high-level framework tutorial straight to building applications. This works until it doesn't — until a request hangs and you don't know what a TCP handshake is, until your query is slow and you don't know what an index is, until your laptop melts and you don't know that your nested loop is O(n²). This phase fills in the substrate.</p>
+
+<h4>1.1 — Data structures and algorithms</h4>
+<p>The minimum: arrays, linked lists, hash maps, sets, stacks, queues, heaps, trees (binary, BST, balanced), graphs (directed, undirected, weighted, DAG). For each, you should know: how it's stored in memory, what operations are O(1), what operations are O(log n), what operations are O(n), and when to reach for it.</p>
+<p>The minimum on algorithms: linear and binary search, the canonical sorts (insertion, merge, quick, heap), tree traversals (pre/in/post-order, BFS, DFS), graph algorithms (BFS shortest path, DFS, topological sort, Dijkstra at minimum), and the techniques that recur (two pointers, sliding window, divide-and-conquer, dynamic programming with memoization).</p>
+<p>You don't need to grind 500 LeetCode problems. You need to know the shapes well enough to recognize them in a real problem. The goal is not interview prep — it's pattern recognition that prevents you from writing accidentally cubic code.</p>
+
+<h4>1.2 — How a computer actually works</h4>
+<p>Memory hierarchy: registers → L1/L2/L3 cache → main memory → disk → network. Each level is roughly 10–100× slower than the previous. The reason your in-memory cache is fast and your database query is slow is largely this single fact. <em>Designing Data-Intensive Applications</em> opens with this for a reason.</p>
+<p>Stack vs heap: the stack is fast, fixed-size per frame, automatically managed; the heap is slow, dynamic, manually or GC-managed. Recursion lives on the stack — that's why deep recursion crashes. Pointers and references behave the way they do because of where the data lives.</p>
+<p>Processes vs threads vs async. A process is an isolated address space; threads share an address space within a process; async is concurrency within a single thread via cooperative yielding. Concurrency is about structure, parallelism is about execution — they are not the same thing. The Python GIL, JavaScript's single-threaded event loop, Go's goroutines, and Rust's async/await are all different points in this design space and worth understanding.</p>
+
+<h4>1.3 — Networking, the layer you can't see</h4>
+<p>What happens when you type a URL and press enter is the canonical interview question because it touches every layer. The honest answer involves: DNS resolution (recursive resolver, root servers, TLD servers, authoritative servers), TCP three-way handshake (SYN, SYN-ACK, ACK), TLS handshake (certificate exchange, key exchange, cipher negotiation), HTTP request and response, and on the response side, the browser's parsing, rendering, and JavaScript execution pipeline.</p>
+<p>You should know: what a port is, what a socket is, the difference between TCP and UDP, why HTTP/2 multiplexes and HTTP/1.1 didn't, what a CDN does and where it sits, what NAT does, what private vs public IP space means.</p>
+
+<h4>1.4 — Linux and the command line, properly</h4>
+<p>Production runs on Linux. Even when it doesn't appear to (your Docker container, your serverless function, your cloud VM), it does underneath. Working comfortably on the command line is not optional for an engineer.</p>
+<p>The filesystem hierarchy: <code>/etc</code> for configs, <code>/var</code> for variable state (logs, caches), <code>/usr</code> for user-installed software, <code>/home</code> for user files, <code>/proc</code> as the kernel's view of the system. Permissions in octal (the difference between 644 and 755 should be reflexive). The set of tools you should be able to combine fluently: <code>ls</code>, <code>find</code>, <code>grep</code>, <code>sed</code>, <code>awk</code>, <code>cut</code>, <code>sort</code>, <code>uniq</code>, <code>xargs</code>, <code>jq</code>, <code>curl</code>, <code>ssh</code>, <code>scp</code>, <code>tar</code>, <code>top</code>/<code>htop</code>, <code>ps</code>, <code>kill</code>, <code>lsof</code>, <code>ss</code>/<code>netstat</code>, <code>strace</code>/<code>ltrace</code>, <code>tcpdump</code>.</p>
+<p>Pipes and redirection are not syntax — they are a philosophy. Each tool does one thing; composition does the work. <code>cat access.log | grep 500 | awk '{print $7}' | sort | uniq -c | sort -rn | head</code> is a complete log analysis pipeline written in a single line. The Unix philosophy is the philosophy of small composable parts, and it is the same philosophy you want to bring to your application code.</p>
+
+<h4>1.5 — Git as a graph, not as a button</h4>
+<p>Git's user interface is famously bad, but its underlying model is beautiful. Every commit is a node in a directed acyclic graph; every branch is a movable pointer to a node; <code>HEAD</code> is a pointer to the branch you're on (usually). Once you see the graph, every command makes sense.</p>
+<p>The commands you use weekly: <code>add</code>, <code>commit</code>, <code>push</code>, <code>pull</code>, <code>fetch</code>, <code>branch</code>, <code>switch</code>/<code>checkout</code>, <code>merge</code>, <code>rebase</code>, <code>log</code>. The commands that save you when things go wrong: <code>reflog</code> (the undo button you didn't know existed — it logs every move HEAD makes for ~90 days, even after you "lose" commits), <code>reset</code> (soft, mixed, hard — know exactly what each does), <code>revert</code> (the safe version), <code>cherry-pick</code>, <code>stash</code>, <code>bisect</code> (binary-search through your history to find the commit that broke something — magical when you need it).</p>
+<p>The mental shift: a Git repository is not a backup. It's a structured, queryable history of every decision your codebase has ever made. Treat it that way.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can solve "two sum" in O(n) without thinking, and can explain why the naive solution is O(n²)</li>
+<li>Can describe what happens between typing google.com and seeing pixels, including TCP and TLS</li>
+<li>Can write a Bash one-liner to find the top 10 most frequent IPs in an access log</li>
+<li>Can recover commits after an accidental hard reset using reflog</li>
+<li>Can rebase a feature branch onto an updated main without losing your mind</li>
+<li>Can read a flame graph or a trace and identify a hot path</li>
+</ul>`
+  },
+  {
+    id: "p2",
+    tag: "Phase 02 · Craft",
+    title: "Programming Like It Matters",
+    summary: "Two languages to fluency, the paradigms that transfer, clean code, the testing pyramid, and debugging like a scientist.",
+    weeks: "8–12 weeks",
+    difficulty: "Intermediate",
+    detail: `<h4>Why this phase exists</h4>
+<p>Knowing one language well is the floor. Knowing two languages with different paradigms — typically one statically typed, one dynamic — is what gives you the conceptual flexibility to recognize that "the way Python does it" is one specific design decision among many, not the natural law you may have assumed it was.</p>
+
+<h4>2.1 — Two languages, deeply</h4>
+<p>Pick one statically typed (TypeScript, Go, Rust, Java, C#, Kotlin) and one dynamic (Python, Ruby, JavaScript). "Deeply" means: you have read the standard library docs, you know the package management story, you know the testing tools, you have read code in five non-trivial open-source projects in that language, and you understand the language's concurrency model and its memory model.</p>
+<p>The point of two languages is not redundancy. It's that you start to see what is essential about programming and what is incidental to a particular language. After learning Rust, your understanding of ownership in any language sharpens. After learning Go, you see that complexity is a choice. After learning a Lisp or Haskell, you see that the function call is even more fundamental than you thought.</p>
+
+<h4>2.2 — Paradigms that transfer</h4>
+<p><strong>Object-oriented, used cautiously.</strong> Encapsulation is good. Inheritance is structurally fragile and almost always worse than composition. Polymorphism via interfaces is excellent. Read <em>Design Patterns</em> (Gamma, Helm, Johnson, Vlissides) once to learn the vocabulary, then immediately read <em>A Philosophy of Software Design</em> (Ousterhout) to learn when most patterns are over-engineering.</p>
+<p><strong>Functional, used liberally.</strong> Pure functions, immutability where reasonable, map/filter/reduce, higher-order functions, closures, and the discipline of separating computation from effects. You don't need Haskell to benefit from functional thinking — you can write Python or JavaScript in a deeply functional style and reap most of the benefits.</p>
+<p><strong>SOLID principles, with a grain of salt.</strong> Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion. These are useful heuristics. They are not laws. Treating them as laws produces over-engineered code. Treating them as never-applicable produces tangled code. The senior engineer's skill is knowing when to apply each one, and the only way to learn is by writing a lot of code and feeling the pain of getting it wrong.</p>
+
+<h4>2.3 — Clean code, where "clean" actually means something</h4>
+<p>Naming is one of the genuinely hard problems in software. A name should communicate what something is, what it does, what its preconditions are, and what its lifetime is — all in a few characters. The difference between <code>data</code>, <code>userRecord</code>, and <code>verifiedUserSnapshot</code> is the difference between code you can read and code you have to decode.</p>
+<p>Functions should do one thing. The smell is the word "and" appearing in your description of what the function does. <code>parseAndValidate</code> is two functions. <code>fetchUserAndUpdateCache</code> is two functions. Splitting them lets each one be tested, named, and reused independently.</p>
+<p>Comments explain why, not what. A comment that says <code>// increment the counter</code> above <code>counter++</code> is noise. A comment that says <code>// retry once because the upstream API is flaky on cold-start</code> is signal. The first will go stale and lie to readers. The second will save someone an hour six months from now.</p>
+
+<h4>2.4 — Testing, the testing pyramid, the costs and benefits</h4>
+<p>The testing pyramid: many fast unit tests at the base, fewer integration tests in the middle, very few end-to-end tests at the top. The shape comes from cost — unit tests run in milliseconds and are cheap to maintain; E2E tests take seconds or minutes and are brittle. Inverting the pyramid (lots of E2E, few unit) produces a test suite that takes 30 minutes to run and breaks for unrelated reasons.</p>
+<p>What to test: the things you'd be embarrassed to ship broken. What not to test: implementation details that will change. The line between these is the skill — a test that hard-codes the internal call order of a function is brittle and useless; a test that asserts the function returns the right value for a range of inputs is durable and valuable.</p>
+<p>TDD (test-first development) is worth trying for at least one real project. You don't have to adopt it forever. The point is that writing the test first forces you to think about the interface before the implementation, and that habit transfers even when you stop writing tests literally first.</p>
+
+<h4>2.5 — Debugging like a scientist</h4>
+<p>The single most important habit: stop guessing. Form a hypothesis ("I think it's failing because the cache is stale"), design an experiment ("if I clear the cache, the bug should go away"), run it, observe the result, update your model. This is the scientific method, and it is dramatically more effective than the change-and-pray approach most developers default to under stress.</p>
+<p>Use a real debugger. Breakpoints, step over, step into, watch expressions, conditional breakpoints. <code>console.log</code> is fine for trivial cases but it scales poorly — when the bug is in a deep call stack with mutable state, a debugger is an order of magnitude faster.</p>
+<p>Reproduce reliably before you fix. A bug you can't reproduce on demand is a bug you can't be sure you've fixed when it stops happening. Sometimes the bug went away because you changed something tangentially; the underlying cause is still there, waiting to bite under different conditions.</p>
+<p>Read the error message. Then read it again. Then read the stack trace from the bottom up — the innermost frame is usually where the actual failure happened, and the outer frames tell you how you got there.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can write idiomatic code in your two chosen languages without looking up syntax</li>
+<li>Can explain when composition beats inheritance and demonstrate it in code</li>
+<li>Can write a test suite that catches regressions without testing implementation details</li>
+<li>Can debug a hung process using a debugger and the process's actual state, not guesses</li>
+<li>Can read a long stack trace and pinpoint the actual cause within seconds</li>
+</ul>`
+  },
+  {
+    id: "p3",
+    tag: "Phase 03 · Backend",
+    title: "Backend & Data",
+    summary: "How the web actually works, REST and beyond, SQL deeply, NoSQL with judgment, caching strategies, and message queues.",
+    weeks: "8–10 weeks",
+    difficulty: "Intermediate → Advanced",
+    detail: `<h4>3.1 — HTTP and the rest of the wire</h4>
+<p>HTTP methods semantically: GET is safe and idempotent (no side effects, can be retried). POST is neither (creates resources, retries can duplicate). PUT is idempotent (replaces a resource — calling twice is the same as once). PATCH is partial update, generally not idempotent unless you design it to be. DELETE is idempotent at the resource level.</p>
+<p>Status codes you should know cold: 200 OK, 201 Created, 204 No Content, 301 Moved Permanently, 302/303/307 redirects (the differences matter), 304 Not Modified, 400 Bad Request, 401 Unauthorized (authentication failed), 403 Forbidden (authentication succeeded, authorization denied — these are different and people confuse them), 404 Not Found, 409 Conflict, 422 Unprocessable Entity, 429 Too Many Requests, 500 Internal Server Error, 502 Bad Gateway, 503 Service Unavailable, 504 Gateway Timeout.</p>
+<p>Headers worth knowing: <code>Content-Type</code>, <code>Accept</code>, <code>Authorization</code>, <code>Cache-Control</code>, <code>ETag</code>, <code>If-None-Match</code> (this pair powers conditional requests), <code>Cookie</code> and <code>Set-Cookie</code>, <code>X-Forwarded-For</code> (for proxied requests), <code>CORS</code> headers (Access-Control-Allow-Origin and friends).</p>
+
+<h4>3.2 — REST is constraints, not JSON-over-HTTP</h4>
+<p>Roy Fielding's REST is a set of architectural constraints (statelessness, uniform interface, resource identification via URIs, manipulation through representations, hypermedia as the engine of application state). Most "REST APIs" in the wild satisfy maybe three of these. That's fine — pure REST is rarely what teams need — but it's worth knowing the actual definition so you know what you're approximating and what you're trading away.</p>
+<p>GraphQL: shines when your clients have wildly varying data needs. Pays for itself with strict typing and tooling. Costs include caching difficulty, N+1 query problems if you're not careful with dataloaders, and operational complexity.</p>
+<p>gRPC: binary, schema-first via Protocol Buffers, streaming, fast. Heavy in microservice architectures. Less common at the browser edge.</p>
+<p>WebSockets and Server-Sent Events: when you need server-to-client push. WebSockets are bidirectional; SSE is server-to-client only and rides over plain HTTP, so it's often simpler to operate.</p>
+
+<h4>3.3 — Idempotency, the most important word in API design</h4>
+<p>Networks fail. Retries happen. If your API isn't idempotent, retries cause duplicates — duplicate charges, duplicate orders, duplicate emails. Designing for idempotency means: every mutating request can carry an idempotency key, and the server tracks keys it has seen and returns the cached response for repeats. Stripe's API is the canonical reference for how to do this well.</p>
+
+<h4>3.4 — SQL, deeply</h4>
+<p>SQL is the highest-leverage skill in backend engineering. The senior engineer writes SQL declaratively, thinks in sets, and reads <code>EXPLAIN ANALYZE</code> output to diagnose why a query is slow.</p>
+<p><strong>Joins.</strong> INNER, LEFT, RIGHT, FULL OUTER. Draw them as Venn diagrams on paper until they're reflexive. Cross joins exist and are usually a mistake. Self-joins exist and are powerful for hierarchical data.</p>
+<p><strong>Indexes.</strong> A B-tree index makes equality and range queries on the indexed column O(log n) instead of O(n). Composite indexes follow leftmost-prefix rules — an index on <code>(a, b, c)</code> can be used for queries on <code>a</code>, on <code>(a, b)</code>, and on <code>(a, b, c)</code>, but not on <code>b</code> alone or <code>(b, c)</code>. Indexes cost write performance and disk space, so adding them everywhere is a real anti-pattern.</p>
+<p><strong>Transactions and isolation.</strong> ACID: Atomicity, Consistency, Isolation, Durability. Isolation levels range from read uncommitted through read committed, repeatable read, and serializable. Phantom reads, dirty reads, and non-repeatable reads are the anomalies each level prevents or allows. Postgres's MVCC is worth understanding deeply.</p>
+<p><strong>Normalization.</strong> 1NF, 2NF, 3NF. Every non-key column depends on the key, the whole key, and nothing but the key. Denormalize on purpose, never by accident.</p>
+<p><strong>The N+1 problem.</strong> You query for a list of users, then for each user, you query for their posts. The fix: a JOIN, or batched queries (Dataloader pattern). Almost every production performance problem in a web app traces back to this.</p>
+
+<h4>3.5 — NoSQL with judgment</h4>
+<p>NoSQL has different trade-offs. Document (MongoDB), key-value (Redis, DynamoDB), wide-column (Cassandra), graph (Neo4j), search (Elasticsearch). The honest default for most applications is Postgres. Reach for NoSQL when your access pattern genuinely doesn't fit relational, or when you need horizontal write scaling Postgres can't provide.</p>
+
+<h4>3.6 — Caching</h4>
+<p>Patterns: <strong>cache-aside</strong>, <strong>read-through</strong>, <strong>write-through</strong>, <strong>write-behind</strong>. The hard problem: invalidation. TTL-based caching is the simplest approach and works for most cases. Event-driven invalidation is more correct but operationally complex.</p>
+
+<h4>3.7 — Message queues and async work</h4>
+<p>Why queues exist: decoupling, retries, backpressure, parallelism. RabbitMQ is a traditional message broker. Kafka is a distributed append-only log — consumers track their own position, the same message can be consumed by many independent consumer groups. Idempotent consumers are non-negotiable.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can design a REST API for a non-trivial domain and explain every decision</li>
+<li>Can write a SQL query that joins five tables, filters, aggregates, and returns in under 100ms with the right indexes</li>
+<li>Can read EXPLAIN ANALYZE output and identify a sequential scan that should have been an index scan</li>
+<li>Can describe at least three caching patterns and when to use each</li>
+<li>Can design an idempotent payment endpoint that handles network retries safely</li>
+</ul>`
+  },
+  {
+    id: "p4",
+    tag: "Phase 04 · Frontend",
+    title: "Frontend, If You're Going Full-Stack",
+    summary: "HTML/CSS/JS done properly, one framework deep, browser performance, and accessibility as the default.",
+    weeks: "8–12 weeks",
+    difficulty: "Beginner → Advanced",
+    detail: `<h4>4.1 — HTML, the part most people skip</h4>
+<p>Semantic HTML is not aesthetic preference; it is the foundation of accessibility, SEO, and a maintainable DOM. <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;section&gt;</code>, <code>&lt;aside&gt;</code>, <code>&lt;footer&gt;</code> exist for a reason and screen readers use them.</p>
+<p>Forms are the most accessibility-sensitive part of HTML. Every input needs a label. Errors need to be associated with their inputs via <code>aria-describedby</code>. The keyboard tab order should match the visual order. Test your form with the keyboard alone, every time.</p>
+
+<h4>4.2 — CSS, the deeply confusing part</h4>
+<p>The box model: every element is content, padding, border, margin. <code>box-sizing: border-box</code> changes whether width includes padding/border. The cascade and specificity rules: inline styles &gt; ID selectors &gt; class selectors &gt; element selectors, with <code>!important</code> as the nuclear option you should almost never use.</p>
+<p>Flexbox is for one-dimensional layout. Grid is for two-dimensional layout. Use both — Grid for the page-level structure and Flexbox inside cells.</p>
+<p>Modern CSS has features that obviate frameworks for many use cases: custom properties, <code>:has()</code>, container queries, <code>color-mix()</code>, <code>:focus-visible</code>. Vanilla CSS is more capable than most developers realize.</p>
+
+<h4>4.3 — JavaScript, the language that won the web by accident</h4>
+<p>The event loop. JavaScript is single-threaded — there is one call stack, processing one task at a time. Async work is delegated to the runtime, and when complete, callbacks are queued onto the task queue (or microtask queue, for promises).</p>
+<p>Closures: functions capture their lexical environment. This is why <code>useState</code> works in React, why callbacks remember variables from outer scopes, why module patterns work.</p>
+<p>Prototypes vs classes. JavaScript's <code>class</code> is syntactic sugar over its prototype-based inheritance system. Every object has a prototype chain; methods are looked up by walking that chain.</p>
+<p><code>this</code>: its value depends on how a function is called, not where it's defined. Arrow functions don't have their own <code>this</code> — they inherit from the enclosing scope.</p>
+
+<h4>4.4 — Pick a framework and go deep</h4>
+<p>React is the safest career bet — most jobs, biggest ecosystem. Vue is the most pragmatic. Svelte/SolidJS produce smaller bundles and more elegant code. Pick one and learn it deeply rather than splitting your attention.</p>
+
+<h4>4.5 — Rendering strategies</h4>
+<p>SSR (Server-Side Rendering): the server returns fully-rendered HTML, the client hydrates with JavaScript.</p>
+<p>SSG (Static Site Generation): pages are pre-rendered at build time. Excellent for content sites, marketing pages, documentation.</p>
+<p>CSR (Client-Side Rendering): the server returns a shell, the client renders everything. Worst SEO, slowest first paint, best for app-like experiences.</p>
+<p>ISR (Incremental Static Regeneration): a hybrid. The pragmatic default for most Next.js apps.</p>
+
+<h4>4.6 — Performance, measured not guessed</h4>
+<p>Core Web Vitals: <strong>LCP</strong> (target &lt; 2.5s), <strong>INP</strong> (target &lt; 200ms — replaces FID), <strong>CLS</strong> (target &lt; 0.1).</p>
+<p>Tools: Chrome DevTools Performance tab, Network tab, Lighthouse, the Memory tab for leaks.</p>
+<p>Common wins: lazy-load below-the-fold images, code-split routes, defer non-critical JavaScript, use a CDN, preload critical resources, minimize and compress assets, eliminate render-blocking resources.</p>
+
+<h4>4.7 — Accessibility</h4>
+<p>Every interactive element must be reachable by keyboard alone. Focus must be visible. Color must not be the only signal for meaning. Images need alt text. Forms need labels. ARIA exists to fill gaps in semantic HTML, not to replace it — the first rule of ARIA is don't use ARIA if you don't have to.</p>
+<p>Test with a screen reader. NVDA on Windows is free. VoiceOver on Mac is built in.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can build a non-trivial layout in vanilla HTML/CSS without reaching for a framework</li>
+<li>Can explain the difference between SSR, SSG, ISR, and CSR and pick the right one for a project</li>
+<li>Can profile a React application and identify a wasted re-render</li>
+<li>Can pass an automated accessibility audit on a real page</li>
+<li>Can navigate your own site end-to-end with the keyboard alone</li>
+</ul>`
+  },
+  {
+    id: "p5",
+    tag: "Phase 05 · Security",
+    title: "Auth & Security — The Most Dangerous Phase to Skip",
+    summary: "Authentication vs authorization, the OWASP Top 10, password handling, OAuth and OIDC, secrets management, and threat modeling.",
+    weeks: "6–10 weeks",
+    difficulty: "Intermediate → Advanced",
+    detail: `<h4>Why this phase is non-negotiable</h4>
+<p>The vibe coder ships an app with hardcoded admin credentials, no rate limiting, MD5-hashed passwords, and JWT tokens stored in <code>localStorage</code>. Then the app gets traffic, then it gets attention, then it gets compromised. People lose data. Sometimes people lose money. This phase is the one whose absence is most consequential, and it is the phase most aggressively skipped.</p>
+
+<h4>5.1 — Authentication vs Authorization</h4>
+<p><strong>Authentication (AuthN)</strong> answers: who are you? <strong>Authorization (AuthZ)</strong> answers: are you allowed to do this? Most production breaches happen at the boundary — a user authenticates correctly, then accesses a resource they shouldn't be allowed to access. This is "broken access control," the #1 entry on the OWASP Top 10.</p>
+<p>Every endpoint that touches user data must explicitly check that the authenticated user has rights to the requested resource. Don't rely on the URL being unguessable. Don't rely on the UI hiding the option. Check on the server, every time.</p>
+
+<h4>5.2 — Password handling, the rules</h4>
+<p>Never store plaintext. Never use MD5, SHA-1, or SHA-256 alone. Use <strong>Argon2id</strong>, <strong>bcrypt</strong>, or <strong>scrypt</strong>. These functions are deliberately slow and memory-hard.</p>
+<p>Salt is automatic in those libraries. You don't add it manually.</p>
+<p>Password reset flows: time-limited tokens (15 minutes), single-use, sent only to the verified email, never reveal whether the email is registered. Rate-limit aggressively.</p>
+<p>Have I Been Pwned exposes a free API for checking whether a password has appeared in known breaches. Use it at registration. The k-anonymity API design means you can do this without sending the actual password.</p>
+
+<h4>5.3 — Sessions, cookies, and tokens</h4>
+<p><strong>Server-side sessions</strong>: cookies must be set with <code>HttpOnly</code>, <code>Secure</code>, and <code>SameSite=Lax</code> or <code>Strict</code>. Still excellent for most web apps and arguably the safest default.</p>
+<p><strong>JWTs</strong>: stateless, signed tokens. Revocation is hard. The payload is base64-encoded but not encrypted. Use short expirations (15 minutes) with a separate refresh token. Never store JWTs in <code>localStorage</code> if you can avoid it — XSS reads localStorage trivially. Prefer <code>HttpOnly</code> cookies even for JWTs.</p>
+
+<h4>5.4 — OAuth 2.0 and OIDC, demystified</h4>
+<p>OAuth 2.0 is an authorization framework. OIDC is an identity layer on top of OAuth that adds authentication. "Sign in with Google" is OIDC.</p>
+<ul>
+<li><strong>Authorization Code with PKCE</strong> — the right answer for most cases. PKCE is now mandatory for public clients.</li>
+<li><strong>Client Credentials</strong> — service-to-service, no user.</li>
+<li><strong>Device Code</strong> — input-constrained devices.</li>
+<li><strong>Implicit Flow</strong> — deprecated. Don't use it.</li>
+</ul>
+<p>OAuth is famously easy to get wrong. Use a vetted library or hosted provider rather than implementing it yourself.</p>
+
+<h4>5.5 — The OWASP Top 10, internalized</h4>
+<ol>
+<li><strong>Broken Access Control</strong> — server doesn't enforce who can do what</li>
+<li><strong>Cryptographic Failures</strong> — bad TLS, weak hashing, plaintext storage</li>
+<li><strong>Injection</strong> — SQL, NoSQL, LDAP, command. Parameterized queries solve almost all of this.</li>
+<li><strong>Insecure Design</strong> — no threat modeling, security as an afterthought</li>
+<li><strong>Security Misconfiguration</strong> — defaults, exposed admin panels, verbose errors</li>
+<li><strong>Vulnerable and Outdated Components</strong> — dependencies with known CVEs</li>
+<li><strong>Identification and Authentication Failures</strong> — weak passwords, predictable tokens, missing rate limits</li>
+<li><strong>Software and Data Integrity Failures</strong> — unsigned updates, supply-chain attacks</li>
+<li><strong>Security Logging and Monitoring Failures</strong> — you don't know you've been breached</li>
+<li><strong>Server-Side Request Forgery</strong> — server tricked into making requests to internal resources</li>
+</ol>
+
+<h4>5.6 — The web vulnerabilities, mechanically</h4>
+<p><strong>SQL Injection.</strong> User input concatenated into a SQL string. Fix: parameterized queries.</p>
+<p><strong>XSS.</strong> User input rendered into HTML without escaping. Fix: escape on output, use CSP headers, never use <code>innerHTML</code> or <code>dangerouslySetInnerHTML</code> with user input.</p>
+<p><strong>CSRF.</strong> Fix: <code>SameSite=Lax</code> cookies, anti-CSRF tokens for state-changing requests.</p>
+<p><strong>SSRF.</strong> User input fetched as a URL by your server. Mitigations: allowlist destinations, block private IP ranges, use a metadata-protected IAM role.</p>
+<p><strong>Open Redirect.</strong> Validate the destination against an allowlist of paths or hosts.</p>
+
+<h4>5.7 — Secrets, treated as secrets</h4>
+<p>Never commit secrets to a repository. Use a secrets manager in production: AWS Secrets Manager, HashiCorp Vault, Doppler, 1Password's developer offering. Rotate keys on a schedule.</p>
+<p>Pre-commit hooks: install <code>gitleaks</code> or <code>trufflehog</code>. GitHub also scans repos for known credential formats.</p>
+
+<h4>5.8 — Crypto, where amateurs cause disasters</h4>
+<p>The first rule: don't roll your own. Use libsodium, your language's standard crypto library, or a well-vetted high-level wrapper.</p>
+<p>Conceptual basics: <strong>symmetric encryption</strong> (AES-GCM), <strong>asymmetric encryption</strong> (RSA, elliptic-curve), <strong>hashing</strong> (SHA-256/384/512, Argon2id for passwords), <strong>HMAC</strong>, <strong>signatures</strong>. Base64 is encoding, not encryption.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can implement a secure password reset flow from scratch</li>
+<li>Can explain Authorization Code with PKCE and why Implicit flow is deprecated</li>
+<li>Can identify SQL injection, XSS, and CSRF vulnerabilities in code review</li>
+<li>Can configure secure cookies with the right flags for your context</li>
+<li>Can complete the SQLi and XSS labs at PortSwigger Web Security Academy</li>
+</ul>`
+  },
+  {
+    id: "p6",
+    tag: "Phase 06 · DevOps",
+    title: "DevOps, Deployment, and Production",
+    summary: "Containers, orchestration with judgment, CI/CD pipelines, cloud fundamentals, infrastructure as code, and the three pillars of observability.",
+    weeks: "6–10 weeks",
+    difficulty: "Intermediate → Advanced",
+    detail: `<h4>6.1 — Containers and Docker</h4>
+<p>A container is a process that thinks it has its own filesystem, network, and process tree, but is actually sharing a kernel with the host. Built on Linux primitives — namespaces, cgroups, union filesystems. Docker is the most popular runtime; Podman is a daemonless alternative; containerd is the underlying runtime.</p>
+<p>A Dockerfile is a recipe for building an image. Each instruction creates a layer. Dependencies that change rarely come early; application code, which changes every commit, comes last. Multi-stage builds let you build in one image and run in another.</p>
+<p>Image size discipline matters. Distroless images are tiny and contain only your app and its runtime. <code>.dockerignore</code> prevents accidentally shipping <code>node_modules</code> or build artifacts.</p>
+
+<h4>6.2 — Kubernetes, used judiciously</h4>
+<p>Kubernetes is a container orchestrator. It is also operationally massive. Most teams reach for it before they need it. If you are a small team, use a simpler PaaS (Fly.io, Railway, Render, Heroku, App Runner) until you have a real reason to leave. "Other companies use it" is not a reason.</p>
+<p>If you are using it: learn pods, deployments, services, ingress, configmaps, secrets, namespaces, and resource requests/limits.</p>
+
+<h4>6.3 — CI/CD, the deployment pipeline</h4>
+<p>Continuous Integration: every push triggers automated checks. Failed checks block merges.</p>
+<p>Deployment patterns:</p>
+<ul>
+<li><strong>Rolling deploy</strong>: replace instances gradually.</li>
+<li><strong>Blue-green</strong>: stand up the new version alongside the old, then switch traffic.</li>
+<li><strong>Canary</strong>: send a small fraction of traffic to the new version, watch metrics, gradually increase.</li>
+<li><strong>Feature flags</strong>: deploy code disabled, enable per-user or per-percentage. Decouples deploy from release.</li>
+</ul>
+
+<h4>6.4 — Cloud fundamentals</h4>
+<p>AWS is the safe career bet. GCP is cleaner architecturally. Azure dominates enterprise. Pick one and learn it well.</p>
+<ul>
+<li><strong>EC2</strong> — VMs. ECS/Fargate — managed containers. Lambda — serverless functions.</li>
+<li><strong>S3</strong> — object storage. EBS — block storage. EFS — shared filesystem.</li>
+<li><strong>RDS</strong> — managed relational. DynamoDB — managed NoSQL.</li>
+<li><strong>VPC</strong>, Route 53, CloudFront, ALB/NLB.</li>
+<li><strong>IAM</strong> — the most consequential service to get right. Least privilege.</li>
+</ul>
+
+<h4>6.5 — Infrastructure as Code</h4>
+<p>Your infrastructure is defined in version-controlled text files, not clicked together in a console. <strong>Terraform</strong> is the lingua franca. <strong>Pulumi</strong> uses real programming languages. <strong>CloudFormation</strong> is AWS-native. <strong>CDK</strong> is AWS's higher-level abstraction.</p>
+<p>Always use a remote state backend for team work — local state is for solo learning only.</p>
+
+<h4>6.6 — Observability, the three pillars</h4>
+<p><strong>Logs</strong>: structured (JSON), centralized, searchable.</p>
+<p><strong>Metrics</strong>: counters, gauges, histograms. Prometheus + Grafana is the open-source default. The four golden signals: latency, traffic, errors, saturation.</p>
+<p><strong>Traces</strong>: the journey of a single request through a distributed system. OpenTelemetry is the cross-vendor standard.</p>
+<p>Alert on symptoms, not causes. Page only on actionable alerts. Every page should have a runbook.</p>
+
+<h4>6.7 — Reliability engineering</h4>
+<p>SLI / SLO / SLA. The error budget is 1 - SLO. The Google SRE book is free online and is the canonical reference.</p>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can write a multi-stage Dockerfile that produces a small, secure production image</li>
+<li>Can read a Kubernetes deployment manifest and explain every line</li>
+<li>Can set up a CI/CD pipeline that lints, tests, builds, and deploys on green</li>
+<li>Can describe the difference between blue-green and canary, and when to use each</li>
+<li>Can write a Terraform module that creates a VPC, ECS cluster, and ALB from scratch</li>
+<li>Can configure Prometheus metrics, Grafana dashboards, and meaningful alerts</li>
+</ul>`
+  },
+  {
+    id: "p7",
+    tag: "Phase 07 · System Design",
+    title: "System Design — Where Senior Lives",
+    summary: "Latency vs throughput, scaling, CAP, distributed system patterns, and how to design Twitter on a whiteboard.",
+    weeks: "8–12 weeks",
+    difficulty: "Advanced",
+    detail: `<h4>7.1 — The vocabulary of scale</h4>
+<p><strong>Latency</strong> is how long a single request takes. <strong>Throughput</strong> is how many requests per second the system can handle. Adding a queue increases latency but raises throughput.</p>
+<p><strong>Vertical scaling</strong> means a bigger machine. <strong>Horizontal scaling</strong> means more machines. The right answer is often "vertical until you can't, then horizontal."</p>
+<p><strong>Stateful vs stateless</strong>: stateless services scale horizontally trivially. Push state out of your services and into your data layer.</p>
+
+<h4>7.2 — Load balancing</h4>
+<p>L4 routes on connection-level info; L7 on application-level info. AWS ALB is L7; NLB is L4.</p>
+<p>Health checks. Sticky sessions are an anti-pattern when avoidable.</p>
+<p>Algorithms: round-robin, least-connections, consistent hashing.</p>
+
+<h4>7.3 — CDNs and caching layers</h4>
+<p>Static assets get massive wins from CDNs. APIs can be CDN-cached when responses are cacheable.</p>
+<p>Cache hierarchies: browser, CDN edge, origin shield, application cache (Redis), DB query cache, DB buffer pool.</p>
+
+<h4>7.4 — CAP and PACELC</h4>
+<p>CAP: when a network partition occurs, you choose between Consistency and Availability. Choose CP or AP.</p>
+<p>PACELC: even when there is no Partition, you choose between Latency and Consistency. The more practically useful framing.</p>
+<p>The default for most application data should be strong consistency. Eventual consistency is correct for counters, view counts, recommendations, social-graph propagation.</p>
+
+<h4>7.5 — Consistency models</h4>
+<ul>
+<li><strong>Strong consistency</strong>: every read sees the latest committed write. Linearizability is the strongest variant.</li>
+<li><strong>Read-your-writes</strong>: a user's own writes are immediately visible to that user.</li>
+<li><strong>Monotonic reads</strong>: a user never sees data go backwards.</li>
+<li><strong>Causal consistency</strong>: if A causes B, every observer sees A before B.</li>
+<li><strong>Eventual consistency</strong>: writes propagate, eventually.</li>
+</ul>
+
+<h4>7.6 — Distributed system patterns</h4>
+<p><strong>Microservices vs monolith.</strong> Start with a monolith. Always. Premature microservices are the most expensive architectural mistake of the last decade.</p>
+<p><strong>Database per service.</strong> Each service owns its data; communication is via the service's API.</p>
+<p><strong>Event-driven architecture.</strong> Services publish events; other services subscribe and react.</p>
+<p><strong>CQRS</strong>: separate models for writes and reads.</p>
+<p><strong>Event sourcing</strong>: store the sequence of events instead of the current state.</p>
+<p><strong>Saga pattern</strong>: distributed transactions across services. Each step is a local transaction; failures trigger compensating transactions.</p>
+
+<h4>7.7 — Resilience patterns</h4>
+<p><strong>Circuit breakers</strong>: closed (normal), open (failing — don't call), half-open (test with a small fraction). Prevents cascading failures.</p>
+<p><strong>Bulkheads</strong>: isolate resources so failure in one part doesn't sink the ship.</p>
+<p><strong>Retries with exponential backoff and jitter</strong>: wait longer between retries, add randomness.</p>
+<p><strong>Timeouts</strong>: every network call has a timeout. No exceptions.</p>
+
+<h4>7.8 — Designing the canonical systems</h4>
+<ul>
+<li>URL shortener (bit.ly) — read/write asymmetry, ID generation, analytics fan-out.</li>
+<li>Twitter / X feed — fan-out-on-write vs fan-out-on-read, celebrity hot-spots, timeline storage.</li>
+<li>Chat application — online presence, message delivery semantics, history storage, group scaling.</li>
+<li>Ride-sharing (Uber) — geospatial indexing, real-time matching, surge pricing, payment integrity.</li>
+<li>Distributed rate limiter — coordination across instances, fairness, accuracy vs throughput.</li>
+<li>News feed — personalization, freshness, ranking, infinite scroll pagination.</li>
+</ul>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can sketch a scalable web architecture from scratch in 10 minutes</li>
+<li>Can explain the actual trade-off CAP describes and when each choice is correct</li>
+<li>Can identify when a design needs eventual consistency vs strong consistency</li>
+<li>Can design at least three of the canonical systems above end-to-end</li>
+<li>Has read <em>Designing Data-Intensive Applications</em> cover to cover, twice ideally</li>
+</ul>`
+  },
+  {
+    id: "p8",
+    tag: "Phase 08 · AI",
+    title: "The AI-Augmented Engineer",
+    summary: "Prompting as engineering, verification loops, what to never delegate, and how to direct agents that actually ship.",
+    weeks: "Ongoing",
+    difficulty: "Intermediate → Advanced",
+    detail: `<h4>Why this phase exists separately</h4>
+<p>AI changes the surface area of the job, the skills that matter, and the failure modes in production. The engineer who gets the most out of AI is not the one who uses it most — it's the one who knows when, how, and where to trust it, and who has built the verification infrastructure to catch its mistakes.</p>
+
+<h4>8.1 — Prompting as an engineering skill</h4>
+<p>Prompting is specifying a contract. The patterns that consistently produce better output:</p>
+<ul>
+<li><strong>Constrain the format.</strong> Structured outputs are easier to verify and integrate.</li>
+<li><strong>Provide examples.</strong> Few-shot examples teach the model the shape of what you want.</li>
+<li><strong>Specify the contract first.</strong> Types, function signatures, test cases. Then ask for the implementation.</li>
+<li><strong>Ask for thinking before answering.</strong> Improves quality on hard problems.</li>
+<li><strong>Iterate in small steps.</strong> Smaller diffs are easier to review, roll back, and compose.</li>
+</ul>
+
+<h4>8.2 — Reading every line you didn't write</h4>
+<p>Every line of generated code goes into your codebase under your name. If you can't review it, you can't ship it. What to look for:</p>
+<ul>
+<li><strong>Hallucinated APIs.</strong> Functions that don't exist. Method signatures off by a parameter.</li>
+<li><strong>Outdated patterns.</strong> Models trained on old code suggest old idioms.</li>
+<li><strong>Security issues.</strong> Hardcoded secrets, SQL string concatenation, <code>eval</code>, unsafe deserialization.</li>
+<li><strong>Missing error handling.</strong> Network errors, malformed input, empty results.</li>
+<li><strong>Off-by-one bugs and edge cases.</strong> Test with empty inputs, single-element, maximum-size.</li>
+<li><strong>Subtly wrong logic.</strong> Code that runs and looks right but is wrong on some inputs.</li>
+</ul>
+
+<h4>8.3 — Verification loops</h4>
+<ul>
+<li><strong>Tests.</strong> Aggressive unit and integration tests catch regressions and many AI mistakes.</li>
+<li><strong>Static analysis.</strong> Type checkers, linters.</li>
+<li><strong>Security scanners.</strong> Semgrep, Snyk Code, GitHub CodeQL. Dependency scanners.</li>
+<li><strong>Pre-commit hooks.</strong> Format, lint, type-check, run tests, scan for secrets.</li>
+<li><strong>CI required-checks.</strong> Nothing merges that fails any of the above.</li>
+</ul>
+
+<h4>8.4 — Architecture stays human</h4>
+<ul>
+<li><strong>Data model.</strong> The schema decisions you make on day one will haunt you for years.</li>
+<li><strong>Service boundaries.</strong> One service vs several.</li>
+<li><strong>Auth and access model.</strong> The cost of getting this wrong is breaches.</li>
+<li><strong>Failure modes.</strong> What happens when each component fails.</li>
+<li><strong>What not to build.</strong> AI will gladly produce features. You decide what shouldn't exist.</li>
+</ul>
+
+<h4>8.5 — Agent workflows</h4>
+<ul>
+<li><strong>Tool design.</strong> Minimum tool set with clear contracts.</li>
+<li><strong>Sandboxing.</strong> Ephemeral container, no production credentials.</li>
+<li><strong>Loop termination.</strong> Set max iterations, max wall time, max spend.</li>
+<li><strong>Evaluation.</strong> Build a small evaluation set; measure success rate.</li>
+</ul>
+
+<h4>8.6 — What never to outsource to AI</h4>
+<ul>
+<li><strong>Security review of authentication and cryptographic code.</strong></li>
+<li><strong>Decisions about which library to depend on.</strong></li>
+<li><strong>Production incident response.</strong></li>
+<li><strong>Anything where the cost of being wrong is high and the cost of being slow is low.</strong></li>
+</ul>
+
+<h4>Mastery checklist</h4>
+<ul>
+<li>Can write prompts that produce structured, verifiable outputs reliably</li>
+<li>Can identify hallucinated APIs and outdated patterns in generated code at a glance</li>
+<li>Has a personal verification loop set up — pre-commit hooks, type-checking, security scanning</li>
+<li>Can build a simple agent with tool use, sandboxing, and termination criteria</li>
+<li>Can articulate which architectural decisions belong to humans and why</li>
+</ul>`
+  }
+];
+
+const RESOURCES = [
+  { id:"git-mastery", cat:"Git", name:"GitMastery", url:"https://gitmastery.me/", type:"game", difficulty:1, hours:6, desc:"Interactive game-based Git tutorial. Branches, merges, rebase, all through play." },
+  { id:"learn-git-branching", cat:"Git", name:"Learn Git Branching", url:"https://learngitbranching.js.org/", type:"game", difficulty:1, hours:4, desc:"The best interactive Git visualization tool. See the graph as you manipulate it." },
+  { id:"oh-shit-git", cat:"Git", name:"Oh Shit, Git!", url:"https://ohshitgit.com/", type:"reference", difficulty:1, hours:1, desc:"Plain-English recipes for Git emergencies. Worth bookmarking forever." },
+
+  { id:"linux-journey", cat:"Linux", name:"Linux Journey", url:"https://linuxjourney.com/", type:"lab", difficulty:1, hours:15, desc:"Structured beginner-to-intermediate Linux course. The cleanest learning path online." },
+  { id:"overthewire-bandit", cat:"Linux", name:"OverTheWire: Bandit", url:"https://overthewire.org/wargames/bandit/", type:"challenge", difficulty:2, hours:25, desc:"SSH wargame that teaches the Linux shell through 30+ progressive puzzles." },
+  { id:"webminal", cat:"Linux", name:"Webminal", url:"https://www.webminal.org/", type:"lab", difficulty:1, hours:5, desc:"Real Linux shell in your browser. No setup, no install." },
+  { id:"explainshell", cat:"Linux", name:"explainshell.com", url:"https://explainshell.com/", type:"reference", difficulty:1, hours:1, desc:"Paste a complex shell command, get every flag explained. Permanent bookmark." },
+
+  { id:"sqlbolt", cat:"SQL", name:"SQLBolt", url:"https://sqlbolt.com/", type:"lab", difficulty:1, hours:6, desc:"Lesson + interactive query box on every page. The SQL equivalent of GitMastery." },
+  { id:"sqlzoo", cat:"SQL", name:"SQLZoo", url:"https://sqlzoo.net/", type:"challenge", difficulty:2, hours:10, desc:"Hands-on SQL with real datasets. Looks dated, teaches brilliantly." },
+  { id:"pgexercises", cat:"SQL", name:"PG Exercises", url:"https://pgexercises.com/", type:"challenge", difficulty:2, hours:12, desc:"Postgres-flavored exercises with progressive difficulty. The right next step after SQLBolt." },
+  { id:"mode-sql", cat:"SQL", name:"Mode SQL Tutorial", url:"https://mode.com/sql-tutorial/", type:"lab", difficulty:2, hours:8, desc:"Analyst-flavored SQL with realistic business datasets." },
+  { id:"use-the-index-luke", cat:"SQL", name:"Use The Index, Luke!", url:"https://use-the-index-luke.com/", type:"reference", difficulty:3, hours:6, desc:"Free book on SQL indexing and query performance." },
+
+  { id:"visualgo", cat:"Algorithms & DSA", name:"VisuAlgo", url:"https://visualgo.net/en", type:"visualizer", difficulty:1, hours:4, desc:"Animated visualizations for 24+ algorithms and data structures." },
+  { id:"algorithm-visualizer", cat:"Algorithms & DSA", name:"Algorithm Visualizer", url:"https://algorithm-visualizer.org/", type:"visualizer", difficulty:2, hours:3, desc:"Paste your own JS/Python/C++ code and watch it execute step by step." },
+  { id:"neetcode-150", cat:"Algorithms & DSA", name:"NeetCode 150", url:"https://neetcode.io/practice", type:"challenge", difficulty:2, hours:60, desc:"The curated 150 problems that actually matter. Pattern-recognition over volume." },
+  { id:"exercism", cat:"Algorithms & DSA", name:"Exercism", url:"https://exercism.org/", type:"challenge", difficulty:2, hours:30, desc:"Exercises in 70+ languages with real human mentor feedback. Free." },
+  { id:"codingame", cat:"Algorithms & DSA", name:"CodinGame", url:"https://www.codingame.com/", type:"game", difficulty:2, hours:15, desc:"Algorithm problems disguised as game scenarios." },
+
+  { id:"flexbox-froggy", cat:"Frontend", name:"Flexbox Froggy", url:"https://flexboxfroggy.com/", type:"game", difficulty:1, hours:1, desc:"Move frogs to lilypads using flexbox." },
+  { id:"grid-garden", cat:"Frontend", name:"Grid Garden", url:"https://cssgridgarden.com/", type:"game", difficulty:1, hours:2, desc:"Same makers as Flexbox Froggy, for CSS Grid." },
+  { id:"css-diner", cat:"Frontend", name:"CSS Diner", url:"https://flukeout.github.io/", type:"game", difficulty:1, hours:1, desc:"Selectors taught through 32 levels of plate-and-fork puzzles." },
+  { id:"javascript30", cat:"Frontend", name:"JavaScript30", url:"https://javascript30.com/", type:"challenge", difficulty:2, hours:30, desc:"Wes Bos's free 30-day vanilla JS challenge." },
+  { id:"frontend-mentor", cat:"Frontend", name:"Frontend Mentor", url:"https://www.frontendmentor.io/", type:"challenge", difficulty:2, hours:40, desc:"Real Figma designs you build in HTML/CSS/JS." },
+  { id:"react-dev", cat:"Frontend", name:"react.dev/learn", url:"https://react.dev/learn", type:"lab", difficulty:2, hours:12, desc:"The official React tutorial with embedded sandboxes." },
+  { id:"typehero", cat:"Frontend", name:"TypeHero", url:"https://typehero.dev/", type:"challenge", difficulty:3, hours:20, desc:"TypeScript challenges with progressively trickier type gymnastics." },
+  { id:"defensive-css", cat:"Frontend", name:"Defensive CSS", url:"https://defensivecss.dev/", type:"reference", difficulty:2, hours:3, desc:"Patterns for CSS that doesn't break in edge cases." },
+
+  { id:"portswigger-academy", cat:"Security", name:"PortSwigger Web Security Academy", url:"https://portswigger.net/web-security", type:"challenge", difficulty:3, hours:80, desc:"Free, gold standard. Every OWASP vuln has hands-on labs." },
+  { id:"tryhackme", cat:"Security", name:"TryHackMe", url:"https://tryhackme.com/", type:"game", difficulty:2, hours:40, desc:"Gamified cybersec learning paths." },
+  { id:"hackthebox", cat:"Security", name:"Hack The Box", url:"https://www.hackthebox.com/", type:"challenge", difficulty:3, hours:60, desc:"Realistic boxes with less hand-holding than TryHackMe." },
+  { id:"juice-shop", cat:"Security", name:"OWASP Juice Shop", url:"https://owasp.org/www-project-juice-shop/", type:"lab", difficulty:2, hours:20, desc:"Deliberately broken e-commerce app." },
+  { id:"hacker101", cat:"Security", name:"Hacker101", url:"https://www.hacker101.com/", type:"challenge", difficulty:2, hours:25, desc:"HackerOne's free CTF and lessons aimed at bug bounty hunters." },
+
+  { id:"play-with-docker", cat:"Docker & K8s", name:"Play with Docker", url:"https://labs.play-with-docker.com/", type:"lab", difficulty:1, hours:4, desc:"Free Docker daemon in your browser, 4-hour sessions." },
+  { id:"play-with-k8s", cat:"Docker & K8s", name:"Play with Kubernetes", url:"https://labs.play-with-k8s.com/", type:"lab", difficulty:2, hours:6, desc:"Multi-node Kubernetes clusters in your browser, in seconds." },
+  { id:"killercoda", cat:"Docker & K8s", name:"Killercoda", url:"https://killercoda.com/", type:"lab", difficulty:2, hours:15, desc:"The Katacoda successor. Hundreds of guided Docker, K8s, and Linux scenarios." },
+  { id:"kodekloud-free", cat:"Docker & K8s", name:"KodeKloud Free Labs", url:"https://kodekloud.com/free-labs/", type:"lab", difficulty:2, hours:12, desc:"Interactive quiz-driven labs for Docker, K8s, Terraform, Ansible." },
+  { id:"kube-by-example", cat:"Docker & K8s", name:"Kube By Example", url:"https://kubebyexample.com/", type:"lab", difficulty:2, hours:8, desc:"Red Hat's free K8s tutorials with embedded labs." },
+
+  { id:"system-design-primer", cat:"System Design", name:"The System Design Primer", url:"https://github.com/donnemartin/system-design-primer", type:"reference", difficulty:3, hours:25, desc:"The GitHub repo every senior has read." },
+  { id:"excalidraw", cat:"System Design", name:"Excalidraw", url:"https://excalidraw.com/", type:"lab", difficulty:1, hours:2, desc:"Sketch architecture diagrams in 30 seconds." },
+  { id:"bytebytego", cat:"System Design", name:"ByteByteGo Newsletter", url:"https://blog.bytebytego.com/", type:"reference", difficulty:2, hours:10, desc:"Weekly system breakdowns from Alex Xu's team." },
+  { id:"high-scalability", cat:"System Design", name:"High Scalability", url:"http://highscalability.com/", type:"reference", difficulty:3, hours:20, desc:"Real architecture writeups from real companies." },
+  { id:"systems-design-interview", cat:"System Design", name:"System Design Interview Roadmap", url:"https://roadmap.sh/system-design", type:"reference", difficulty:2, hours:5, desc:"Visual map of the territory." },
+
+  { id:"hpbn", cat:"Networking", name:"High Performance Browser Networking", url:"https://hpbn.co/", type:"reference", difficulty:3, hours:25, desc:"Ilya Grigorik's free book. The best HTTP/TCP/TLS/WebSocket reference." },
+  { id:"httpie", cat:"Networking", name:"HTTPie CLI", url:"https://httpie.io/cli", type:"lab", difficulty:1, hours:1, desc:"A friendlier curl." },
+  { id:"postman-learning", cat:"Networking", name:"Postman Learning Center", url:"https://learning.postman.com/", type:"lab", difficulty:1, hours:6, desc:"Build and test APIs without writing client code." },
+
+  { id:"regexone", cat:"Regex", name:"RegexOne", url:"https://regexone.com/", type:"lab", difficulty:1, hours:3, desc:"Interactive regex lessons." },
+  { id:"regex-crossword", cat:"Regex", name:"Regex Crossword", url:"https://regexcrossword.com/", type:"game", difficulty:2, hours:5, desc:"Actual crossword puzzles solved with regex." },
+  { id:"regex101", cat:"Regex", name:"regex101", url:"https://regex101.com/", type:"reference", difficulty:1, hours:1, desc:"The regex sandbox everyone uses." },
+
+  { id:"anthropic-prompting", cat:"AI Engineering", name:"Anthropic Prompt Engineering Guide", url:"https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview", type:"reference", difficulty:1, hours:3, desc:"Direct from the source. Concrete techniques, not vibes." },
+  { id:"openai-cookbook", cat:"AI Engineering", name:"OpenAI Cookbook", url:"https://cookbook.openai.com/", type:"reference", difficulty:2, hours:8, desc:"Runnable notebooks for every common pattern: RAG, function calling, agents." },
+  { id:"deeplearning-ai", cat:"AI Engineering", name:"DeepLearning.AI Short Courses", url:"https://www.deeplearning.ai/short-courses/", type:"lab", difficulty:2, hours:15, desc:"Andrew Ng's free 1-hour courses on prompting, agents, RAG." }
+];
+
+const WEEKS = [
+  { n:1, focus:"Git", platform:"GitMastery + Learn Git Branching", desc:"Build the mental model of Git as a graph. Practice rebase, reflog, bisect." },
+  { n:2, focus:"Linux fundamentals", platform:"Linux Journey", desc:"Filesystem hierarchy, permissions, the core tool set, pipes and redirection." },
+  { n:3, focus:"Linux mastery", platform:"OverTheWire Bandit (levels 0–25)", desc:"Real shell skill earned through SSH puzzles." },
+  { n:4, focus:"SQL basics", platform:"SQLBolt", desc:"SELECT, JOINs, aggregates." },
+  { n:5, focus:"SQL real-world", platform:"SQLZoo + PG Exercises", desc:"Subqueries, window functions, EXPLAIN. Read query plans on real data." },
+  { n:6, focus:"CSS layout", platform:"CSS Diner + Flexbox Froggy + Grid Garden", desc:"Selectors, flexbox, grid." },
+  { n:7, focus:"Vanilla JS, week 1", platform:"JavaScript30 (days 1–7)", desc:"DOM manipulation, event handling, no frameworks." },
+  { n:8, focus:"Vanilla JS, week 2", platform:"JavaScript30 (days 8–15)", desc:"Async patterns, fetch, more DOM." },
+  { n:9, focus:"React", platform:"react.dev/learn", desc:"Components, hooks, state, effects." },
+  { n:10, focus:"Algorithms intro", platform:"VisuAlgo + NeetCode (Arrays & Hashing)", desc:"See the data structures animated, then solve 10 array/hash problems." },
+  { n:11, focus:"Algorithms patterns", platform:"NeetCode (Two Pointers, Sliding Window)", desc:"The patterns that recur in interviews and real code." },
+  { n:12, focus:"Security fundamentals", platform:"PortSwigger Academy (SQLi + XSS labs)", desc:"Hands-on exploitation of the most common vulnerabilities." },
+  { n:13, focus:"Docker & containers", platform:"Play with Docker + Killercoda", desc:"Containerize a real app, write a Dockerfile, understand the layers." }
+];
+
+const BOOKS = [
+  { id:"pragmatic", title:"The Pragmatic Programmer", author:"Hunt & Thomas", why:"The single most-recommended book in software, and it earns the reputation.", when:"Phase 02. Read it twice — once now, once after two years of work.", hours:14 },
+  { id:"grokking-algos", title:"Grokking Algorithms", author:"Aditya Bhargava", why:"The friendliest entry into algorithms.", when:"Phase 01.", hours:10 },
+  { id:"linux-cli", title:"The Linux Command Line", author:"William Shotts", why:"Free PDF. The most thorough introduction to Linux.", when:"Phase 01.", hours:18 },
+  { id:"yduk-js", title:"You Don't Know JS Yet", author:"Kyle Simpson", why:"Free on GitHub. The deep treatment of JavaScript's actual semantics.", when:"Phase 02 / Phase 04 if JS is in your stack.", hours:25 },
+  { id:"phil-sw-design", title:"A Philosophy of Software Design", author:"John Ousterhout", why:"Shorter and arguably better than Clean Code.", when:"Phase 02.", hours:8 },
+  { id:"ddia", title:"Designing Data-Intensive Applications", author:"Martin Kleppmann", why:"The single best engineering book of the last decade.", when:"Phase 03 → Phase 07. Read twice.", hours:30 },
+  { id:"db-internals", title:"Database Internals", author:"Alex Petrov", why:"The book that opens up databases as engineering artifacts.", when:"Phase 03.", hours:24 },
+  { id:"sre", title:"Site Reliability Engineering", author:"Google", why:"Free online. The book that named modern operations.", when:"Phase 06.", hours:22 },
+  { id:"tangled-web", title:"The Tangled Web", author:"Michał Zalewski", why:"The deepest practical treatment of web security written.", when:"Phase 05.", hours:18 },
+  { id:"capp", title:"Computer Systems: A Programmer's Perspective", author:"Bryant & O'Hallaron", why:"The serious treatment of how a computer actually works.", when:"Phase 01 → Phase 02.", hours:50 }
+];
+
+const REFERENCE = {
+  http_status: {
+    title: "HTTP Status Codes",
+    rows: [
+      ["200", "OK", "Standard success"],
+      ["201", "Created", "Resource created (POST/PUT)"],
+      ["204", "No Content", "Success, no response body"],
+      ["301", "Moved Permanently", "Permanent redirect"],
+      ["302", "Found", "Temporary redirect (legacy)"],
+      ["304", "Not Modified", "Use cached version"],
+      ["400", "Bad Request", "Client-side validation failure"],
+      ["401", "Unauthorized", "Authentication required or failed"],
+      ["403", "Forbidden", "Authenticated, but not allowed"],
+      ["404", "Not Found", "Resource doesn't exist"],
+      ["409", "Conflict", "State conflict (e.g. duplicate key)"],
+      ["422", "Unprocessable Entity", "Semantic validation failure"],
+      ["429", "Too Many Requests", "Rate-limited"],
+      ["500", "Internal Server Error", "Unhandled server error"],
+      ["502", "Bad Gateway", "Upstream returned invalid response"],
+      ["503", "Service Unavailable", "Server temporarily down"],
+      ["504", "Gateway Timeout", "Upstream timed out"]
+    ]
+  },
+  joins: {
+    title: "SQL JOIN types",
+    rows: [
+      ["INNER JOIN", "Rows where the key matches in both tables"],
+      ["LEFT JOIN", "All rows from left + matched from right (NULL if no match)"],
+      ["RIGHT JOIN", "All rows from right + matched from left (rare in practice)"],
+      ["FULL OUTER JOIN", "All rows from both, with NULL on the side that has no match"],
+      ["CROSS JOIN", "Cartesian product. Usually a bug."],
+      ["SELF JOIN", "Joining a table to itself"]
+    ]
+  },
+  owasp: {
+    title: "OWASP Top 10 (2021)",
+    rows: [
+      ["A01", "Broken Access Control", "Server doesn't enforce who can do what"],
+      ["A02", "Cryptographic Failures", "Bad TLS, weak hashing, plaintext storage"],
+      ["A03", "Injection", "SQL, NoSQL, command, LDAP — fix with parameterization"],
+      ["A04", "Insecure Design", "No threat modeling, security as afterthought"],
+      ["A05", "Security Misconfiguration", "Defaults, exposed admin panels, verbose errors"],
+      ["A06", "Vulnerable Components", "Outdated dependencies with known CVEs"],
+      ["A07", "Identification & Auth Failures", "Weak passwords, predictable tokens"],
+      ["A08", "Software & Data Integrity Failures", "Unsigned updates, supply-chain compromise"],
+      ["A09", "Logging & Monitoring Failures", "You don't know you've been breached"],
+      ["A10", "Server-Side Request Forgery", "Server can be tricked into internal requests"]
+    ]
+  },
+  bigO: {
+    title: "Big O Cheat Sheet",
+    rows: [
+      ["O(1)", "Constant — hash map get/set, array index"],
+      ["O(log n)", "Logarithmic — binary search, balanced tree ops"],
+      ["O(n)", "Linear — single loop, find in unsorted array"],
+      ["O(n log n)", "Linearithmic — efficient sorts (merge, heap, quick avg)"],
+      ["O(n²)", "Quadratic — nested loops, naive sort"],
+      ["O(2ⁿ)", "Exponential — naive recursion, brute-force subsets"],
+      ["O(n!)", "Factorial — permutations. Almost always too slow."]
+    ]
+  },
+  git_recovery: {
+    title: "Git Recovery Cheatsheet",
+    rows: [
+      ["git reflog", "Show every move HEAD has made — your time machine"],
+      ["git reset --soft HEAD~1", "Undo last commit, keep changes staged"],
+      ["git reset --hard <hash>", "Move HEAD and reset working tree (DESTRUCTIVE)"],
+      ["git revert <hash>", "Make a new commit that undoes another (SAFE)"],
+      ["git cherry-pick <hash>", "Apply one specific commit onto current branch"],
+      ["git stash", "Save uncommitted work, clean working tree"],
+      ["git stash pop", "Reapply most recent stash"],
+      ["git bisect start/good/bad", "Binary-search history to find the breaking commit"],
+      ["git fsck --lost-found", "Recover unreferenced commits — last resort"]
+    ]
+  },
+  auth_flows: {
+    title: "Auth flow quick guide",
+    rows: [
+      ["Server sessions + cookies", "Default for traditional web apps. Use HttpOnly + Secure + SameSite=Lax"],
+      ["JWT in HttpOnly cookie", "Stateless auth, with XSS protection. Short expiry + refresh token"],
+      ["JWT in localStorage", "Easy but XSS-vulnerable. Avoid unless you have strong reasons"],
+      ["OAuth Authorization Code + PKCE", "Modern default for SPAs and mobile. Always use PKCE"],
+      ["OAuth Client Credentials", "Service-to-service, no user involved"],
+      ["OAuth Device Code", "Input-constrained devices (CLI tools, smart TVs)"],
+      ["OAuth Implicit Flow", "DEPRECATED. Don't use it"],
+      ["OIDC", "Identity layer on OAuth. 'Sign in with Google' is OIDC"]
+    ]
+  }
+};
+
+const STORAGE_KEY = 'forge_state';
+const CURRENT_VERSION = 1;
+
+function getDefaultState() {
+  return {
+    version: CURRENT_VERSION,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    theme: 'dark',
+    resources: {},
+    books: {},
+    weeks: {},
+    phases: {},
+    streak: { current: 0, best: 0, last_completion_date: null }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    const parsed = JSON.parse(raw);
+    if (parsed.version !== CURRENT_VERSION) {
+      return { ...getDefaultState(), ...parsed, version: CURRENT_VERSION };
+    }
+    return parsed;
+  } catch (e) {
+    console.error('Failed to load state, resetting:', e);
+    return getDefaultState();
+  }
+}
+
+function saveState(state) {
+  state.updated_at = new Date().toISOString();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error('Failed to save state:', e);
+    showToast('Save failed — storage may be full');
+  }
+}
+
+let state = loadState();
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function daysBetween(d1, d2) {
+  const a = new Date(d1), b = new Date(d2);
+  return Math.round((b - a) / (1000 * 60 * 60 * 24));
+}
+
+function bumpStreak() {
+  const today = todayKey();
+  const last = state.streak.last_completion_date;
+  if (last === today) return;
+  if (!last) {
+    state.streak.current = 1;
+  } else {
+    const gap = daysBetween(last, today);
+    if (gap === 1) state.streak.current += 1;
+    else if (gap > 1) state.streak.current = 1;
+  }
+  state.streak.last_completion_date = today;
+  if (state.streak.current > state.streak.best) {
+    state.streak.best = state.streak.current;
+  }
+}
+
+function checkStreakDecay() {
+  const last = state.streak.last_completion_date;
+  if (!last) return;
+  const gap = daysBetween(last, todayKey());
+  if (gap > 1) state.streak.current = 0;
+}
+
+function getResourceState(id) {
+  return state.resources[id] || { completed: false, completed_at: null, hours_logged: 0, notes: '' };
+}
+
+function toggleResource(id) {
+  const r = getResourceState(id);
+  r.completed = !r.completed;
+  r.completed_at = r.completed ? new Date().toISOString() : null;
+  state.resources[id] = r;
+  if (r.completed) bumpStreak();
+  saveState(state);
+  refreshAll();
+}
+
+function updateResourceNotes(id, notes) {
+  const r = getResourceState(id);
+  r.notes = notes;
+  state.resources[id] = r;
+  saveState(state);
+}
+
+function getBookState(id) {
+  return state.books[id] || { status: 'not_started', notes: '' };
+}
+
+function cycleBookStatus(id) {
+  const cur = getBookState(id);
+  const cycle = ['not_started', 'owned', 'reading', 'read', 'skipped'];
+  const i = cycle.indexOf(cur.status);
+  cur.status = cycle[(i + 1) % cycle.length];
+  state.books[id] = cur;
+  if (cur.status === 'read') bumpStreak();
+  saveState(state);
+  refreshAll();
+}
+
+function getWeekState(n) {
+  return state.weeks[n] || { status: 'not_started', notes: '' };
+}
+
+function cycleWeekStatus(n) {
+  const cur = getWeekState(n);
+  const cycle = ['not_started', 'in_progress', 'done'];
+  const i = cycle.indexOf(cur.status);
+  cur.status = cycle[(i + 1) % cycle.length];
+  state.weeks[n] = cur;
+  if (cur.status === 'done') bumpStreak();
+  saveState(state);
+  refreshAll();
+}
+
+function showToast(msg, ms = 1800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function pct(done, total) {
+  if (total === 0) return 0;
+  return Math.round((done / total) * 100);
+}
+
+function renderDashboard() {
+  const totalResources = RESOURCES.length;
+  const doneResources = RESOURCES.filter(r => getResourceState(r.id).completed).length;
+  const totalBooks = BOOKS.length;
+  const readBooks = BOOKS.filter(b => getBookState(b.id).status === 'read').length;
+  const totalWeeks = WEEKS.length;
+  const doneWeeks = WEEKS.filter(w => getWeekState(w.n).status === 'done').length;
+  const undone = RESOURCES.filter(r => !getResourceState(r.id).completed).slice(0, 3);
+
+  return `
+    <div class="eyebrow">Welcome back</div>
+    <h1 class="section-title">The forge,<br><em>not yet finished.</em></h1>
+    <p class="section-lede">A place to study. A record of what you've done. A reminder of what comes next. Everything here lives in your browser — no servers, no accounts, no telemetry. Your progress is yours.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Resources</div>
+        <div class="kpi-value">${doneResources}<span class="kpi-unit">/ ${totalResources}</span></div>
+        <div class="progress-bar"><div class="progress-bar-fill" style="width:${pct(doneResources,totalResources)}%"></div></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Weeks</div>
+        <div class="kpi-value">${doneWeeks}<span class="kpi-unit">/ ${totalWeeks}</span></div>
+        <div class="progress-bar"><div class="progress-bar-fill" style="width:${pct(doneWeeks,totalWeeks)}%"></div></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Books</div>
+        <div class="kpi-value">${readBooks}<span class="kpi-unit">/ ${totalBooks}</span></div>
+        <div class="progress-bar"><div class="progress-bar-fill" style="width:${pct(readBooks,totalBooks)}%"></div></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Streak</div>
+        <div class="kpi-value">${state.streak.current}<span class="kpi-unit">days</span></div>
+        <div class="progress-bar"><div class="progress-bar-fill" style="width:${state.streak.best>0?pct(state.streak.current,state.streak.best):0}%"></div></div>
+      </div>
+    </div>
+
+    <h2>What's next</h2>
+    <p>Three resources you haven't tackled yet. Pick one and start.</p>
+    <ul class="next-list">
+      ${undone.map(r => `
+        <li class="next-item">
+          <div>
+            <div class="next-cat">${r.cat}</div>
+            <div class="next-name"><a href="${r.url}" target="_blank" rel="noopener">${r.name} ↗</a></div>
+          </div>
+          <div class="next-cat">~${r.hours}h</div>
+        </li>
+      `).join('')}
+    </ul>
+
+    <h2>The path, in brief</h2>
+    <p>Eight phases, working from the substrate of computer science up to the architecture of distributed systems and the new craft of directing AI.</p>
+    ${PHASES.map((p, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);padding:14px 0;">
+        <div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:0.1em;">${String(i+1).padStart(2,'0')}</span>
+          <span style="font-family:var(--serif);font-size:18px;font-weight:600;margin-left:14px;">${p.title}</span>
+        </div>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${p.weeks}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderMindset() {
+  return `
+    <div class="eyebrow">Section 01</div>
+    <h1 class="section-title">The mindset<br><em>before the syntax.</em></h1>
+    <p class="section-lede">Five principles that shape every technical decision that follows. Internalize these and the rest of the roadmap clicks into place.</p>
+    ${PRINCIPLES.map(p => `
+      <div class="principle">
+        <div class="principle-num">${p.n}</div>
+        <div class="principle-statement">${p.statement}</div>
+        <div class="principle-body">${p.body.split('\n\n').map(para => `<p>${para}</p>`).join('')}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderPhases() {
+  return `
+    <div class="eyebrow">Section 02</div>
+    <h1 class="section-title">The eight<br><em>phases.</em></h1>
+    <p class="section-lede">Each phase is a several-week module. Click any phase to expand its full curriculum.</p>
+    ${PHASES.map(p => {
+      const open = state.phases[p.id]?.open;
+      return `
+        <div class="phase-card ${state.phases[p.id]?.completed ? 'complete' : ''}" data-phase="${p.id}">
+          <div class="phase-num">${p.id.replace('p','0')}</div>
+          <div class="phase-tag">${p.tag}</div>
+          <div class="phase-title">${p.title}</div>
+          <div class="phase-summary">${p.summary}</div>
+          <div class="phase-meta">
+            <span><strong>Duration:</strong> ${p.weeks}</span>
+            <span><strong>Difficulty:</strong> ${p.difficulty}</span>
+          </div>
+          <button class="expand-btn" data-toggle="${p.id}">${open ? 'Collapse ↑' : 'Read in depth ↓'}</button>
+          <div class="phase-detail ${open ? 'open' : ''}" id="detail-${p.id}">${p.detail}</div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+let practiceFilter = { cat: 'all', done: 'all', search: '' };
+
+function renderPractice() {
+  const cats = [...new Set(RESOURCES.map(r => r.cat))];
+  let filtered = RESOURCES.filter(r => {
+    if (practiceFilter.cat !== 'all' && r.cat !== practiceFilter.cat) return false;
+    const done = getResourceState(r.id).completed;
+    if (practiceFilter.done === 'done' && !done) return false;
+    if (practiceFilter.done === 'todo' && done) return false;
+    if (practiceFilter.search) {
+      const q = practiceFilter.search.toLowerCase();
+      if (!r.name.toLowerCase().includes(q) && !r.desc.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const grouped = {};
+  filtered.forEach(r => {
+    if (!grouped[r.cat]) grouped[r.cat] = [];
+    grouped[r.cat].push(r);
+  });
+
+  return `
+    <div class="eyebrow">Section 03</div>
+    <h1 class="section-title">Practice<br><em>stack.</em></h1>
+    <p class="section-lede">Every interactive resource, organized. Tick each one off as you complete it; expand to add notes.</p>
+
+    <div class="filter-bar">
+      <input type="text" class="search-input" id="search-input" placeholder="Search resources..." value="${escapeHtml(practiceFilter.search)}">
+      <button class="filter-btn ${practiceFilter.done === 'all' ? 'active' : ''}" data-filter-done="all">All</button>
+      <button class="filter-btn ${practiceFilter.done === 'todo' ? 'active' : ''}" data-filter-done="todo">To do</button>
+      <button class="filter-btn ${practiceFilter.done === 'done' ? 'active' : ''}" data-filter-done="done">Completed</button>
+      <button class="filter-btn ${practiceFilter.cat === 'all' ? 'active' : ''}" data-filter-cat="all">All categories</button>
+      ${cats.map(c => `<button class="filter-btn ${practiceFilter.cat === c ? 'active' : ''}" data-filter-cat="${c}">${c}</button>`).join('')}
+    </div>
+
+    ${Object.keys(grouped).length === 0 ? '<p style="color:var(--muted);font-style:italic;">No resources match those filters.</p>' : ''}
+    ${Object.entries(grouped).map(([cat, items]) => {
+      const total = RESOURCES.filter(r => r.cat === cat).length;
+      const done = RESOURCES.filter(r => r.cat === cat && getResourceState(r.id).completed).length;
+      return `
+        <div class="resource-cat">
+          <div class="cat-header">
+            <div class="cat-name">${cat}</div>
+            <div class="cat-progress">${done} / ${total} · ${pct(done, total)}%</div>
+          </div>
+          ${items.map(r => {
+            const rs = getResourceState(r.id);
+            return `
+              <div class="resource ${rs.completed ? 'complete' : ''}">
+                <input type="checkbox" ${rs.completed ? 'checked' : ''} data-resource-toggle="${r.id}" aria-label="Mark ${escapeHtml(r.name)} complete">
+                <div class="resource-body">
+                  <div class="resource-name"><a href="${r.url}" target="_blank" rel="noopener">${r.name} ↗</a></div>
+                  <div class="resource-desc">${r.desc}</div>
+                  <div class="resource-tags">
+                    <span>${r.type}</span>
+                    <span class="tag-difficulty-${r.difficulty}">${'●'.repeat(r.difficulty)}${'○'.repeat(3 - r.difficulty)}</span>
+                    <span>~${r.hours}h</span>
+                  </div>
+                </div>
+                <div class="resource-actions" data-notes-toggle="${r.id}">${rs.notes ? 'edit notes' : '+ notes'}</div>
+                <div class="resource-notes" id="notes-${r.id}">
+                  <textarea data-resource-notes="${r.id}" placeholder="Your notes on this resource...">${escapeHtml(rs.notes)}</textarea>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+function renderPlan() {
+  return `
+    <div class="eyebrow">Section 04</div>
+    <h1 class="section-title">Thirteen<br><em>weeks.</em></h1>
+    <p class="section-lede">A concrete sequencing of the practice stack. One platform per week. Click any week to advance its status.</p>
+    <div class="week-grid">
+      ${WEEKS.map(w => {
+        const ws = getWeekState(w.n);
+        return `
+          <div class="week-card ${ws.status}" data-week="${w.n}">
+            <div class="week-num">Week ${String(w.n).padStart(2,'0')} · ${ws.status.replace('_',' ')}</div>
+            <div class="week-focus">${w.focus}</div>
+            <div class="week-platform">${w.platform}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderBooks() {
+  return `
+    <div class="eyebrow">Section 05</div>
+    <h1 class="section-title">Reading<br><em>stack.</em></h1>
+    <p class="section-lede">Ten books, in roughly the order they should be read. The interactive resources teach you to do; these teach you to think. Both are required.</p>
+    ${BOOKS.map(b => {
+      const bs = getBookState(b.id);
+      return `
+        <div class="book">
+          <div>
+            <div class="book-title">${b.title}</div>
+            <div class="book-author">${b.author} · ~${b.hours}h</div>
+            <div class="book-why">${b.why}</div>
+            <div class="book-when">${b.when}</div>
+          </div>
+          <button class="book-status" data-book="${b.id}">${bs.status.replace('_',' ')}</button>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+function renderReference() {
+  const r = REFERENCE;
+  return `
+    <div class="eyebrow">Section 06</div>
+    <h1 class="section-title">Reference<br><em>shelf.</em></h1>
+    <p class="section-lede">Quick lookups, for when you're in the middle of code and just need an answer.</p>
+
+    <div class="ref-card">
+      <h3>${r.http_status.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:80px">Code</th><th style="width:200px">Meaning</th><th>When you see it</th></tr></thead>
+        <tbody>
+          ${r.http_status.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ref-card">
+      <h3>${r.joins.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:200px">Type</th><th>Behavior</th></tr></thead>
+        <tbody>
+          ${r.joins.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ref-card">
+      <h3>${r.owasp.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:50px">#</th><th style="width:280px">Risk</th><th>The short version</th></tr></thead>
+        <tbody>
+          ${r.owasp.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ref-card">
+      <h3>${r.bigO.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:120px">Class</th><th>What it means / examples</th></tr></thead>
+        <tbody>
+          ${r.bigO.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ref-card">
+      <h3>${r.git_recovery.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:280px">Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          ${r.git_recovery.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ref-card">
+      <h3>${r.auth_flows.title}</h3>
+      <table class="ref-table">
+        <thead><tr><th style="width:280px">Mechanism</th><th>When to use</th></tr></thead>
+        <tbody>
+          ${r.auth_flows.rows.map(row => `<tr><td class="code-cell">${row[0]}</td><td>${row[1]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderSettings() {
+  return `
+    <div class="eyebrow">Section 07</div>
+    <h1 class="section-title">Settings<br><em>& backup.</em></h1>
+    <p class="section-lede">Your data lives in this browser, in <code>localStorage</code>. It survives restarts but does not sync across devices. Export regularly.</p>
+
+    <h3>Where your data lives</h3>
+    <p>Forge stores everything under the key <code>forge_state</code> in <code>localStorage</code>.</p>
+    <p><strong>Backup discipline:</strong> export your state any time you make significant progress. The export is small and is the only thing standing between you and losing months of progress to a browser cache clear.</p>
+
+    <h3>Export, import, reset</h3>
+    <p>Export downloads your state as a JSON file. Import replaces your current state with the contents of a previously exported file. Reset wipes everything — there is no undo.</p>
+
+    <div class="utility-bar">
+      <button class="utility-btn" id="export-btn">Export progress (JSON)</button>
+      <button class="utility-btn" id="import-btn">Import from file</button>
+      <button class="utility-btn danger" id="reset-btn">Reset everything</button>
+      <input type="file" id="import-file" accept=".json" style="display:none">
+    </div>
+
+    <h3>Stats</h3>
+    <p style="font-family:var(--mono);font-size:13px;color:var(--muted);">
+      Created: ${state.created_at.slice(0,10)}<br>
+      Last updated: ${state.updated_at.slice(0,16).replace('T',' ')}<br>
+      Storage version: ${state.version}<br>
+      Storage size: ~${Math.round(JSON.stringify(state).length / 1024 * 10) / 10} KB
+    </p>
+
+    <h3>About this tool</h3>
+    <p>Forge is a single HTML file. It works offline once loaded. It has no backend, no analytics, no telemetry.</p>
+  `;
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  switch (id) {
+    case 'dashboard': el.innerHTML = renderDashboard(); break;
+    case 'mindset': el.innerHTML = renderMindset(); break;
+    case 'phases': el.innerHTML = renderPhases(); break;
+    case 'practice': el.innerHTML = renderPractice(); break;
+    case 'plan': el.innerHTML = renderPlan(); break;
+    case 'books': el.innerHTML = renderBooks(); break;
+    case 'reference': el.innerHTML = renderReference(); break;
+    case 'settings': el.innerHTML = renderSettings(); break;
+  }
+}
+
+function refreshAll() {
+  ['dashboard','mindset','phases','practice','plan','books','reference','settings'].forEach(renderSection);
+  updateSidebar();
+}
+
+function updateSidebar() {
+  const total = RESOURCES.length;
+  const done = RESOURCES.filter(r => getResourceState(r.id).completed).length;
+  document.getElementById('streak-current').textContent = state.streak.current + 'd';
+  document.getElementById('streak-best').textContent = state.streak.best + 'd';
+  document.getElementById('resources-done').textContent = done + '/' + total;
+}
+
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('.nav-item');
+  if (nav) { showSection(nav.dataset.section); return; }
+
+  if (e.target.id === 'theme-toggle') {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.body.dataset.theme = state.theme;
+    saveState(state);
+    return;
+  }
+
+  const toggle = e.target.closest('[data-toggle]');
+  if (toggle) {
+    const id = toggle.dataset.toggle;
+    if (!state.phases[id]) state.phases[id] = {};
+    state.phases[id].open = !state.phases[id].open;
+    saveState(state);
+    renderSection('phases');
+    return;
+  }
+
+  const rt = e.target.closest('[data-resource-toggle]');
+  if (rt && e.target.tagName === 'INPUT') {
+    toggleResource(rt.dataset.resourceToggle);
+    return;
+  }
+
+  const nt = e.target.closest('[data-notes-toggle]');
+  if (nt) {
+    const id = nt.dataset.notesToggle;
+    document.getElementById('notes-' + id)?.classList.toggle('open');
+    return;
+  }
+
+  const fc = e.target.closest('[data-filter-cat]');
+  if (fc) { practiceFilter.cat = fc.dataset.filterCat; renderSection('practice'); return; }
+  const fd = e.target.closest('[data-filter-done]');
+  if (fd) { practiceFilter.done = fd.dataset.filterDone; renderSection('practice'); return; }
+
+  const wk = e.target.closest('[data-week]');
+  if (wk) { cycleWeekStatus(parseInt(wk.dataset.week)); return; }
+
+  const bk = e.target.closest('[data-book]');
+  if (bk) { cycleBookStatus(bk.dataset.book); return; }
+
+  if (e.target.id === 'export-btn') exportState();
+  if (e.target.id === 'import-btn') document.getElementById('import-file').click();
+  if (e.target.id === 'reset-btn') confirmReset();
+});
+
+document.addEventListener('change', (e) => {
+  const rt = e.target.closest('[data-resource-toggle]');
+  if (rt) { toggleResource(rt.dataset.resourceToggle); return; }
+  if (e.target.id === 'import-file') handleImport(e.target.files[0]);
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'search-input') {
+    practiceFilter.search = e.target.value;
+    const cur = e.target.selectionStart;
+    renderSection('practice');
+    const next = document.getElementById('search-input');
+    if (next) { next.focus(); next.setSelectionRange(cur, cur); }
+  }
+});
+
+document.addEventListener('blur', (e) => {
+  const rn = e.target.closest('[data-resource-notes]');
+  if (rn) {
+    updateResourceNotes(rn.dataset.resourceNotes, e.target.value);
+    showToast('Notes saved');
+  }
+}, true);
+
+function exportState() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `forge-backup-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported');
+}
+
+function handleImport(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const incoming = JSON.parse(ev.target.result);
+      if (!incoming.version) throw new Error('Not a Forge backup');
+      if (!confirm('Import will replace your current progress. Continue?')) return;
+      state = { ...getDefaultState(), ...incoming };
+      saveState(state);
+      document.body.dataset.theme = state.theme;
+      refreshAll();
+      showToast('Imported successfully');
+    } catch (err) {
+      alert('Import failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function confirmReset() {
+  if (!confirm('This will permanently erase ALL progress. Are you sure?')) return;
+  if (!confirm('Really sure? Last chance.')) return;
+  state = getDefaultState();
+  saveState(state);
+  document.body.dataset.theme = state.theme;
+  refreshAll();
+  showToast('Everything reset');
+}
+
+function init() {
+  document.body.dataset.theme = state.theme || 'dark';
+  checkStreakDecay();
+  saveState(state);
+  refreshAll();
+}
+
+init();
+</script>
+</body>
+</html>
